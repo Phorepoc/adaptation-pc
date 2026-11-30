@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Copyright The Phorepoc Authors
+# SPDX-License-Identifier: EPL-2.0 OR GPL-2.0-or-later
+
+# recipes/release-x64.sh -- the 64-bit PC release files into $OUT ("phe image release -b pc-x64", run after every x64
+# component is built): the released 32-bit PC ISO that board-x64.conf pins (RELEASE32, checked against
+# RELEASE32_SHA256) gives the ROM file list, recipes/image-x64.sh makes the ISO from it and this build's x64 images.
+# P64_RELEASE = a local 32-bit ISO instead of the download.
+set -eu
+: "${OUT:?run it with phe image release -b pc-x64}" "${PHOREPOC_BUILD:?}"
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+CONF="$HERE/board-x64.conf"
+conf() { sed -n "s/^$1=\([^ #]*\).*/\1/p" "$CONF"; }
+ASSET="$(conf ASSET)"; TAG="$(conf RELEASE32)"; SUM="$(conf RELEASE32_SHA256)"
+if [ -z "${P64_RELEASE:-}" ]; then
+  [ -n "$TAG" ] && [ -n "$SUM" ] || { echo "release-x64: RELEASE32 / RELEASE32_SHA256 missing in $CONF" >&2; exit 1; }
+  export P64_RELEASE="$PHOREPOC_BUILD/rom/release32-$TAG.iso"; mkdir -p "$(dirname "$P64_RELEASE")"
+  if ! echo "$SUM  $P64_RELEASE" | sha256sum -c --status 2>/dev/null; then
+    echo "release-x64: the 32-bit release $TAG"
+    curl -fsSL -o "$P64_RELEASE" "https://github.com/Phorepoc/adaptation-pc/releases/download/$TAG/phorepoc-pc.iso"
+    echo "$SUM  $P64_RELEASE" | sha256sum -c --status || { echo "release-x64: $TAG's ISO does not match RELEASE32_SHA256" >&2; exit 1; }
+  fi
+fi
+# a PC ISO: the ROM is in the kernel image it boots (/boot/phorepoc.elf), which romls.py reads
+case "$P64_RELEASE" in *.iso)
+  elf="${P64_RELEASE%.iso}.elf"; rm -f "$elf"
+  xorriso -indev "$P64_RELEASE" -osirrox on -extract /boot/phorepoc.elf "$elf" >/dev/null 2>&1 || true
+  [ -s "$elf" ] || { echo "release-x64: no /boot/phorepoc.elf in $P64_RELEASE" >&2; exit 1; }
+  chmod u+w "$elf"; export P64_RELEASE="$elf";;
+esac
+export P64_IMAGES="${P64_IMAGES:-$PHOREPOC_BUILD/x64img}"
+bash "$HERE/recipes/image-x64.sh"
+mkdir -p "$OUT"
+cp "$PHOREPOC_BUILD/pc-x64/$ASSET.iso" "$OUT/$ASSET.iso"
