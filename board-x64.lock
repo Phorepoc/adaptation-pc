@@ -1,5 +1,5 @@
 # board-x64.lock -- the commits the 64-bit PC image (board-x64.conf) builds from (the caller, adaptation-pc, builds at its own commit)
-pdk 3118a6d7defc4b06c800cb4ccf3938c9a32fe6a3
+pdk 03e2d1c7384a557e479a3e0639c3680a6e26c8b3
 core 84f6dbbfdbd225d4d055b98342e78c7e3becefe1
-adaptation-x64 d40fe8217afd643fd48bf3230ed23ea21ace855b
-kernel-lp64 ca9bd144289ea3a0ce8af46bb57e64055a7ad13b
+adaptation-x64 54ccd4e127a8f0d84e52f5f5353dc4d23d51f900
+kernel-lp64 583f5585dfcf23f6b27991afb268d26b3013ae75
