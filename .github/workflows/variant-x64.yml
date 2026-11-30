@@ -1,0 +1,24 @@
+# Copyright The Phorepoc Authors
+# SPDX-License-Identifier: EPL-2.0 OR GPL-2.0-or-later
+
+# variant-x64.yml -- the 64-bit PC image (board-x64.conf: x86-64, the LP64 kernel), run by hand: the pdk's reusable
+# workflow with board_conf board-x64.conf (core-x64's layer, then RELEASE = recipes/release-x64.sh). Never released:
+# the ISO is this run's artifact (phorepoc-pc-x64).
+name: variant-x64
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: variant-x64-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  image:
+    uses: Phorepoc/pdk/.github/workflows/board-image.yml@main
+    with:
+      board_conf: board-x64.conf
+      board_layer: false
+    permissions:
+      contents: write
+      packages: write
