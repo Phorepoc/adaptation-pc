@@ -153,8 +153,17 @@ EXPORT_C CFbsDrawDevice* CFbsDrawDevice::NewScreenDeviceL(TScreenInfoV01 aInfo, 
 
 EXPORT_C CFbsDrawDevice* CFbsDrawDevice::NewScreenDeviceL(TInt aScreenNo, TDisplayMode aDispMode)
 	{
-	TInt address = 0, width = 0, height = 0;
+	TInt width = 0, height = 0;
+#ifdef __SYMBIAN_LP64__
+	// A 64-bit build: the HAL attribute EDisplayMemoryAddress is a TInt, too narrow for a 64-bit address (on x86-64
+	// every user address is above 4 GB). The display HAL's screen info carries the address as a pointer.
+	TPckgBuf<TScreenInfoV01> screen;
+	User::LeaveIfError(UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalScreenInfo, &screen, NULL, aScreenNo));
+	TAny* const address = screen().iScreenAddressValid ? screen().iScreenAddress : NULL;
+#else
+	TInt address = 0;
 	User::LeaveIfError(HAL::Get(aScreenNo, HALData::EDisplayMemoryAddress, address));
+#endif
 	User::LeaveIfError(HAL::Get(aScreenNo, HALData::EDisplayXPixels, width));
 	User::LeaveIfError(HAL::Get(aScreenNo, HALData::EDisplayYPixels, height));
 	__ASSERT_ALWAYS(width > 0 && height > 0 && address != 0, Panic(EScreenDriverPanicInvalidHalValue));
