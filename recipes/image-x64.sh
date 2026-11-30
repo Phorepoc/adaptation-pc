@@ -35,6 +35,8 @@ if [ -n "${P64_RELEASE:-}" ] && [ -z "${ROMFILES:-}" ]; then
 fi
 
 echo "[1/2] kernel + ISO"
+# the board's 2010 camera driver source (the built-in ecamerasc.ldd / camerasc.pdd), as the 32-bit kernel view has it
+export X64_CAMERASC="${X64_CAMERASC:-$HERE/os/third_party/symbian2010-camerasc}"
 bash "$X64/recipes/kernel.sh"
 
 echo "[2/2] release file"
