@@ -74,6 +74,17 @@ public:
 			return KErrArgument;
 		this->iScanLineWords = pitch >> 2;
 		this->iLongWidth = pitch >> 2;
+#ifdef __SYMBIAN_LP64__
+		// a 64-bit build: the base class adds the first pixel's offset to the address cast to TUint32, which cuts a
+		// 64-bit address; the first pixel is put back from the whole address
+		TInt offset = 0;
+		err = HAL::Get(aScreenNo, HALData::EDisplayMode, offset);
+		if (err == KErrNone)
+			err = HAL::Get(aScreenNo, HALData::EDisplayOffsetToFirstPixel, offset);
+		if (err != KErrNone)
+			return err;
+		this->iBits = reinterpret_cast<TUint32*>(static_cast<TUint8*>(aBitmapAddress) + offset);
+#endif
 		return KErrNone;
 		}
 	// a monitor or a VM window can turn where a phone panel cannot: the display is told the orientation WSERV draws in
