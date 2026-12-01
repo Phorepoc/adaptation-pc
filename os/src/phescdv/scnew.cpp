@@ -153,12 +153,22 @@ EXPORT_C CFbsDrawDevice* CFbsDrawDevice::NewScreenDeviceL(TScreenInfoV01 aInfo, 
 
 EXPORT_C CFbsDrawDevice* CFbsDrawDevice::NewScreenDeviceL(TInt aScreenNo, TDisplayMode aDispMode)
 	{
-	TInt address = 0, width = 0, height = 0;
-	User::LeaveIfError(HAL::Get(aScreenNo, HALData::EDisplayMemoryAddress, address));
+	TInt width = 0, height = 0;
+#ifdef __SYMBIAN_LP64__
+	// a 64-bit build: the TInt HAL attribute cannot carry the address (user memory is above 4 GB on x64); the display
+	// HAL's screen info has it as a pointer
+	TPckgBuf<TScreenInfoV01> screen;
+	User::LeaveIfError(UserSvr::HalFunction(EHalGroupDisplay, EDisplayHalScreenInfo, &screen, NULL, aScreenNo));
+	TAny* const address = screen().iScreenAddressValid ? screen().iScreenAddress : NULL;
+#else
+	TInt a = 0;
+	User::LeaveIfError(HAL::Get(aScreenNo, HALData::EDisplayMemoryAddress, a));
+	TAny* const address = reinterpret_cast<TAny*>(a);
+#endif
 	User::LeaveIfError(HAL::Get(aScreenNo, HALData::EDisplayXPixels, width));
 	User::LeaveIfError(HAL::Get(aScreenNo, HALData::EDisplayYPixels, height));
-	__ASSERT_ALWAYS(width > 0 && height > 0 && address != 0, Panic(EScreenDriverPanicInvalidHalValue));
-	const TScreenInfo info(reinterpret_cast<TAny*>(address), TSize(width, height));
+	__ASSERT_ALWAYS(width > 0 && height > 0 && address != NULL, Panic(EScreenDriverPanicInvalidHalValue));
+	const TScreenInfo info(address, TSize(width, height));
 	return CreateInstanceL(aScreenNo, aDispMode, info);
 	}
 
