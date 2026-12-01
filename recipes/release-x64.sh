@@ -5,7 +5,7 @@
 # recipes/release-x64.sh -- the 64-bit PC release files into $OUT ("phe image release -b pc-x64", run after every x64
 # component is built): the released 32-bit PC ISO that board-x64.conf pins (RELEASE32, checked against
 # RELEASE32_SHA256) gives the ROM file list, recipes/image-x64.sh makes the ISO from it and this build's x64 images.
-# P64_RELEASE = a local 32-bit ISO instead of the download.
+# P64_RELEASE = a local 32-bit ISO instead of the download. Release files: the ISO, a VirtualBox .ova and a VMware zip.
 set -eu
 : "${OUT:?run it with phe image release -b pc-x64}" "${PHOREPOC_BUILD:?}"
 # phe image release runs this on the host (CI: the bare runner); the build tools (compilers, xorriso, the ROM tools)
@@ -38,5 +38,12 @@ case "$P64_RELEASE" in *.iso)
 esac
 export P64_IMAGES="${P64_IMAGES:-$PHOREPOC_BUILD/x64img}"
 bash "$HERE/recipes/image-x64.sh"
+# the same appliances as the 32-bit release (recipes/release.sh): a VirtualBox .ova with the ISO inside, and a VMware
+# machine whose DVD drive reads $ASSET.iso from its own folder
+ISO="$PHOREPOC_BUILD/pc-x64/$ASSET.iso"
+python3 "$HERE/tools/make_ova.py" -n Phorepoc-x64 -i "$ISO" -o "$PHOREPOC_BUILD/pc-x64/$ASSET.ova"
+python3 "$HERE/tools/make_vmware.py" -n Phorepoc-x64 -i "$ASSET.iso" -o "$PHOREPOC_BUILD/pc-x64/$ASSET-vmware.zip"
 mkdir -p "$OUT"
-cp "$PHOREPOC_BUILD/pc-x64/$ASSET.iso" "$OUT/$ASSET.iso"
+cp "$ISO" "$OUT/$ASSET.iso"
+cp "$PHOREPOC_BUILD/pc-x64/$ASSET.ova" "$OUT/$ASSET.ova"
+cp "$PHOREPOC_BUILD/pc-x64/$ASSET-vmware.zip" "$OUT/$ASSET-vmware.zip"

@@ -13,7 +13,7 @@ The appliance is a PC with the kernel ISO (phe image recipe kernel) in its DVD d
 
 The archive holds the .ovf first (as the OVF specification wants), then the SHA-256 manifest, the disk and the ISO.
 
-    make_ova.py [-n name] [-m MB RAM] [-c cpus] [-d MB of C:] [-o file.ova]
+    make_ova.py [-n name] [-m MB RAM] [-c cpus] [-d MB of C:] [-i kernel.iso] [-o file.ova]
 """
 import argparse
 import hashlib
@@ -183,10 +183,12 @@ def main():
     ap.add_argument("-c", "--cpus", type=int, default=2)
     ap.add_argument("-d", "--disk", type=int, default=1024, help="MB of the C: disk (1 GiB, as the PinePhone's C:)")
     ap.add_argument("-o", "--out", default=None, help="default: <build>/x86/<name>.ova")
+    ap.add_argument("-i", "--iso", default=None,
+                    help="the kernel ISO (default: <build>/x86/ekern/phorepoc-ekern.iso; the x64 release passes its own)")
     a = ap.parse_args()
 
     x86 = os.path.join(BUILD, "x86")
-    iso = os.path.join(x86, "ekern", "phorepoc-ekern.iso")
+    iso = a.iso or os.path.join(x86, "ekern", "phorepoc-ekern.iso")
     if not os.path.isfile(iso):
         sys.exit(f"no {iso} (phe image kernel first)")
     if not shutil.which("qemu-img"):
