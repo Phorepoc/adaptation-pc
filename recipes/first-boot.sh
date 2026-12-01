@@ -11,7 +11,8 @@ set -eu
 HERE="$(cd "$(dirname "$0")/.." && pwd)"; cd "${PHOREPOC_PDK:?run it with phe image recipe first-boot -b pc}"
 B="${PHOREPOC_BUILD:-/build}"
 OUT="${OUT:-$B/x86/regress/first-boot}"
-ISO="${ISO:-$B/x86/ekern/phorepoc-ekern.iso}"
+# (a 64-bit build: image-x64.sh leaves the kernel.sh ISO in $B/x64)
+if [ "${PHOREPOC_ARCH:-x32}" = x64 ]; then ISO="${ISO:-$B/x64/phorepoc-ekern-x64.iso}"; else ISO="${ISO:-$B/x86/ekern/phorepoc-ekern.iso}"; fi
 [ -f "$ISO" ] || { echo "no $ISO -- build the ROM and the kernel first" >&2; exit 2; }
 rm -rf "$OUT"; mkdir -p "$OUT"
 OSV=$(python3 tools/emitter/paths.py)
