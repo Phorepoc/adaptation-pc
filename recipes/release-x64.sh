@@ -20,6 +20,15 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"
 CONF="$HERE/board-x64.conf"
 conf() { sed -n "s/^$1=\([^ #]*\).*/\1/p" "$CONF"; }
 ASSET="$(conf ASSET)"; TAG="$(conf RELEASE32)"; SUM="$(conf RELEASE32_SHA256)"
+# a release (release.yml builds this after the 32-bit image of the same version is published): the ROM file list is
+# that release's own 32-bit ISO, checked against the release's SHA256SUMS -- both images of a version list the same
+# files. A variant build (no version) uses the pinned RELEASE32.
+if [ -z "${P64_RELEASE:-}" ] && [ -n "${PHOREPOC_IMAGE_VERSION:-}" ]; then
+  url="https://github.com/Phorepoc/adaptation-pc/releases/download/$PHOREPOC_IMAGE_VERSION"
+  sums="$(curl -fsSL "$url/SHA256SUMS")" || { echo "release-x64: no 32-bit release $PHOREPOC_IMAGE_VERSION (release.yml publishes it first)" >&2; exit 1; }
+  TAG="$PHOREPOC_IMAGE_VERSION"; SUM="$(echo "$sums" | awk '$2 == "phorepoc-pc.iso" { print $1 }')"
+  [ -n "$SUM" ] || { echo "release-x64: $TAG's SHA256SUMS lists no phorepoc-pc.iso" >&2; exit 1; }
+fi
 if [ -z "${P64_RELEASE:-}" ]; then
   [ -n "$TAG" ] && [ -n "$SUM" ] || { echo "release-x64: RELEASE32 / RELEASE32_SHA256 missing in $CONF" >&2; exit 1; }
   export P64_RELEASE="$PHOREPOC_BUILD/rom/release32-$TAG.iso"; mkdir -p "$(dirname "$P64_RELEASE")"
