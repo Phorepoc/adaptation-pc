@@ -1,5 +1,5 @@
 # repository commit -- what the pc release is built from (pdk tools/board_lock.sh)
-pdk 900d4c7ad4f2ff6ee4d3bb88a27ed825d5226a39
+pdk 3e9c683f14f612d50b3023dc6966c486080c144b
 core 8cacb81bfdb25533b46f66908f0801aef6d32531
 adaptation-x32 3c61ffdbae9e79f14c57a76795089cf9af9176f9
 pheusb 38bfc17a6f590de8140b37b6e2050434e4255842
