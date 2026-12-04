@@ -31,6 +31,7 @@ import time
 import zlib
 
 MARKER = b"aState: EAiFwForeground"
+OVMF = "/usr/share/OVMF"
 
 
 def read_ppm(path):
@@ -52,6 +53,10 @@ def shot(mon, out, n):
         except OSError:
             time.sleep(0.5)
     ppm = os.path.join(out, "boot%d.ppm" % n)
+    # a key press wakes the display: SysAp's lights timeout (~2 min after boot) makes the kernel show the framebuffer at a quarter
+    # of its brightness, and a late screendump would fail the widget check on a slow host
+    s.sendall(b"sendkey shift\n")
+    time.sleep(1)
     s.sendall(("screendump %s\n" % ppm).encode())
     for _ in range(20):
         time.sleep(0.5)
@@ -76,13 +81,19 @@ def write_png(path, w, h, rgb):
 
 
 def analyse(w, h, rgb):
-    """(widget_fraction, softkey_fraction). Regions are fractions of the screen, so the check does not depend
-    on the 2x pixel doubling."""
+    """(widget_fraction, softkey_fraction, status_pane_drawn). Regions are fractions of the screen, so the check does not depend
+    on the 2x pixel doubling. On a taller display (the native 720x1440 image, PHOREPOC_NATIVE=1) the S60 content is drawn doubled and
+    centred with a letterbox above and below, so the fractions are taken of that 16:9 content rectangle."""
+    cw, ch, oy = w, h, 0
+    if h * 9 > w * 16:
+        ch = w * 16 // 9
+        oy = (h - ch) // 2
+
     def px(x, y):
-        i = (y * w + x) * 3
+        i = ((oy + y) * w + x) * 3
         return rgb[i], rgb[i + 1], rgb[i + 2]
     # widget boxes: translucent dark grey-blue (about 140,150,160) on a wallpaper that is light everywhere
-    x0, x1, y0, y1 = int(w * .05), int(w * .95), int(h * .07), int(h * .21)
+    x0, x1, y0, y1 = int(cw * .05), int(cw * .95), int(ch * .07), int(ch * .21)
     n = g = 0
     for y in range(y0, y1, 4):
         for x in range(x0, x1, 4):
@@ -91,15 +102,27 @@ def analyse(w, h, rgb):
             if (r + gg + b) / 3 < 175 and abs(r - b) < 40:
                 g += 1
     # softkey bar: teal (about 99,158,156), the bottom ~8 %
-    y2, y3 = int(h * .91), int(h * .99)
+    y2, y3 = int(ch * .91), int(ch * .99)
     m = s = 0
     for y in range(y2, y3, 4):
-        for x in range(0, w, 4):
+        for x in range(0, cw, 4):
             r, gg, b = px(x, y)
             m += 1
             if r < 140 and gg > 130 and gg > r + 30 and b > r + 30:
                 s += 1
-    return g / n, s / m
+    # status pane: its gradient, icons and title in the top band; a band that is all black means the pane is not drawn (yet)
+    lit = 0
+    for y in range(int(ch * .01), int(ch * .10), 2):
+        for x in range(int(cw * .03), int(cw * .97), 2):
+            r, gg, b = px(x, y)
+            if r + gg + b > 90:
+                lit += 1
+    return g / n, s / m, lit >= 4
+
+
+def ok(wf, sf, pane):
+    """the home screen is drawn: widget boxes, softkey bar and status pane"""
+    return wf >= 0.15 and sf >= 0.3 and pane
 
 
 def boot(args, n, disk):
@@ -108,18 +131,35 @@ def boot(args, n, disk):
     mon = os.path.join(out, "mon%d.sock" % n)
     if os.path.exists(mon):
         os.unlink(mon)
-    cmd = ["qemu-system-x86_64", "-boot", "d", "-cdrom", args.iso, "-drive", "file=%s,format=raw,if=ide,index=0" % disk,
+    if args.disk_bus == "ahci":
+        # a SATA disk on an AHCI controller and no IDE master, as on real PCs (the kernel's AHCI back end)
+        drive = ["-device", "ahci,id=ahci", "-drive", "id=c0,file=%s,format=raw,if=none" % disk, "-device", "ide-hd,drive=c0,bus=ahci.0"]
+    elif args.disk_bus == "none":
+        drive = []      # no disk: C: is the kernel's RAM drive (a live boot; nothing survives it)
+    else:
+        drive = ["-drive", "file=%s,format=raw,if=ide,index=0" % disk]
+    fw = []
+    if args.firmware == "uefi":
+        # OVMF on q35 (the ISO's x86_64-efi GRUB); a private copy of the variable store per boot
+        vars_ = os.path.join(out, "ovmf-vars%d.fd" % n)
+        shutil.copyfile(os.path.join(OVMF, "OVMF_VARS_4M.fd"), vars_)
+        fw = ["-machine", "q35", "-drive", "if=pflash,format=raw,readonly=on,file=%s" % os.path.join(OVMF, "OVMF_CODE_4M.fd"),
+              "-drive", "if=pflash,format=raw,file=%s" % vars_]
+    cmd = ["qemu-system-x86_64"] + fw + ["-boot", "d", "-cdrom", args.iso] + drive + [
            "-m", str(args.mem), "-smp", str(args.smp), "-display", "none", "-serial", "stdio", "-no-reboot",
            "-monitor", "unix:%s,server,nowait" % mon]
     t0 = time.time()
     p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
     fg = []
+    dumped = []
 
     def reader():
         for line in p.stdout:
             log.write(b"%7.1f " % (time.time() - t0) + line)
             if MARKER in line and not fg:
                 fg.append(time.time() - t0)
+            if b"[dump] ===== end" in line:
+                dumped.append(time.time() - t0)
 
     threading.Thread(target=reader, daemon=True).start()
     result = {"fg": None}
@@ -133,23 +173,54 @@ def boot(args, n, disk):
             if time.time() - t0 >= next_poll and not fg:
                 next_poll += 15
                 w, h, rgb = shot(mon, out, n)
-                wf, sf = analyse(w, h, rgb)
-                if wf >= 0.15 and sf >= 0.3:
-                    result.update(fg=time.time() - t0, widgets=wf, softkeys=sf, by="screen")
-                    return result, None
+                wf, sf, pane = analyse(w, h, rgb)
+                if ok(wf, sf, pane):
+                    # keep the boot running for --settle as on the marker path: the start-up list's later
+                    # commands (SSM's non-critical list, e.g. phvolume) print after the home screen shows
+                    result.update(by="screen")
+                    fg.append(time.time() - t0)
         if not fg:
             if p.poll() is None:
                 shot(mon, out, n)              # what the screen shows instead
+                # and why: Scroll Lock makes the kernel dump every thread's wait state + user stack to the log
+                # (xk_threaddump.cpp; symbolize with romsym_x32.py --dump against the run's syms artifact)
+                s = socket.socket(socket.AF_UNIX)
+                s.connect(mon)
+                s.sendall(b"sendkey scroll_lock\n")
+                t1 = time.time()
+                while not dumped and time.time() - t1 < 60 and p.poll() is None:
+                    time.sleep(0.5)
             return result, "no home screen within %ds (no EAiFwForeground, no widgets on screen; see boot%d.png)" % (args.timeout, n)
         result["fg"] = fg[0]
         while time.time() - t0 < fg[0] + args.settle:
             time.sleep(0.5)
-        w, h, rgb = shot(mon, out, n)
-        wf, sf = analyse(w, h, rgb)
-        result["widgets"], result["softkeys"] = wf, sf
-        if wf < 0.15 or sf < 0.3:
-            return result, ("screen has no home-screen widgets (widget boxes %.0f%%, softkey bar %.0f%%; see boot%d.png)"
-                            % (wf * 100, sf * 100, n))
+        # the verdict waits for the whole home screen -- widgets, softkey bar AND status pane -- on the marker path and on the
+        # screen path alike: the cap server's panes can be drawn later than the widgets on a slow boot (a boot that showed the
+        # widgets but a black status pane and softkey bar at the shot was seen once in 30). Up to --pane-wait more seconds.
+        deadline = time.time() + args.pane_wait
+        while True:
+            w, h, rgb = shot(mon, out, n)
+            wf, sf, pane = analyse(w, h, rgb)
+            result["widgets"], result["softkeys"], result["pane"] = wf, sf, pane
+            if ok(wf, sf, pane) or time.time() >= deadline or p.poll() is not None:
+                break
+            time.sleep(5)
+        if not ok(wf, sf, pane):
+            return result, ("screen has no home screen (widget boxes %.0f%%, softkey bar %.0f%%, status pane %s; see boot%d.png)"
+                            % (wf * 100, sf * 100, "drawn" if pane else "NOT drawn", n))
+        if args.power_off:
+            # the PC's power button (QEMU system_powerdown = VirtualBox "ACPI Shutdown"): the kernel holds the phone's power
+            # key, SysAp switches off through SSM's shutdown list, the board's ACPI S5 stops the VM (-no-reboot)
+            s = socket.socket(socket.AF_UNIX)
+            s.connect(mon)
+            s.sendall(b"system_powerdown\n")
+            t1 = time.time()
+            while p.poll() is None and time.time() - t1 < args.power_off:
+                time.sleep(0.5)
+            if p.poll() is None:
+                shot(mon, out, n)
+                return result, "still running %ds after the ACPI power button (see boot%d.png)" % (args.power_off, n)
+            result["off"] = time.time() - t1
         return result, None
     finally:
         p.kill()
@@ -165,12 +236,17 @@ def main():
     ap.add_argument("--smp", type=int, default=2)
     ap.add_argument("--mem", type=int, default=1024)
     ap.add_argument("--settle", type=float, default=25, help="seconds from EAiFwForeground to the screendump")
+    ap.add_argument("--pane-wait", type=float, default=60, help="extra seconds after --settle for the status pane and the softkey bar to be drawn")
     ap.add_argument("--timeout", type=float, default=420, help="wall-clock seconds to wait for EAiFwForeground (QEMU without KVM is slow, more so when the host is busy)")
     ap.add_argument("--boots", type=int, default=2)
+    ap.add_argument("--disk-bus", choices=["ide", "ahci", "none"], default="ide", help="the C: disk's controller (none = no disk, C: on the RAM drive)")
+    ap.add_argument("--power-off", type=float, default=0, help="seconds: after the home screen, press the ACPI power button and fail unless the VM has stopped by then (0 = off)")
+    ap.add_argument("--firmware", choices=["bios", "uefi"], default="bios", help="uefi = OVMF on q35 (needs the ovmf package)")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
     disk = os.path.join(args.out, "c-drive.img")
-    shutil.copyfile(args.disk, disk)
+    if args.disk_bus != "none":
+        shutil.copyfile(args.disk, disk)
     failed = 0
     for n in range(1, args.boots + 1):
         res, err = boot(args, n, disk)
@@ -181,6 +257,8 @@ def main():
         else:
             print("PASS %s: home screen at %.0fs, widget boxes %.0f%%, softkey bar %.0f%%" %
                   (what, res["fg"], res["widgets"] * 100, res["softkeys"] * 100))
+            if "off" in res:
+                print("PASS %s: switched off %.0fs after the ACPI power button" % (what, res["off"]))
     print("first_boot: %s" % ("FAIL" if failed else "PASS"))
     return 1 if failed else 0
 

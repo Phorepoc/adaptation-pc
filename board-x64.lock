@@ -1,0 +1,13 @@
+# board-x64.lock -- the commits the 64-bit PC image (board-x64.conf) builds from (the caller, adaptation-pc, builds at its own commit)
+pdk 3e9c683f14f612d50b3023dc6966c486080c144b
+core 1cac76ffc56ddb991f28397114b3f777a76e8694
+adaptation-x64 9dcc11eea5151d0f5d31381a9a4d9df3432b11ec
+kernel-lp64 b61619ca319c24e12af65d4b8517459d34804fae
+tls 5d0e95a6d6f82aecfa65746934e0f941987d61d6
+adaptation-x32 3c61ffdbae9e79f14c57a76795089cf9af9176f9
+pheusb 38bfc17a6f590de8140b37b6e2050434e4255842
+webengine 468d1d5f4ec057ea8b2f038b890f9a7761ec08f0
+s60-browser-shell c6faf6c2115e668151b60de4acb3b8f8817597e6
+catalogue b1b0678aa777764edede4fe7ce28c52759e13a5e
+jrt-symbian 54ca2e4304475c368b486f7125f7968c46898e1a
+etesian-theme 434ac81a1a1830670d73dfe9272267f7cc580242
