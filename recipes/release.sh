@@ -10,6 +10,9 @@ phe image zdata -b pc
 # PHOREPOC_NATIVE=1: the image shows the display at its native size (720x1440, no pixel doubling): the board's screen modes come from
 # os/board/wsini-native.txt (the merged OS tree links os/board/wsini.txt to it), and the kernel recipe (adaptation-x32) sets the
 # framebuffer. Not set (the default): the image is unchanged.
+# NGA is the default (2026-12-11, as the arm64 image since 2026-12-01): PHOREPOC_NGA=0 = the classic window server
+export PHOREPOC_NGA="${PHOREPOC_NGA:-1}"
+if [ "$PHOREPOC_NGA" = 1 ]; then export PHOREPOC_PHECOMP="${PHOREPOC_PHECOMP:-2}"; fi
 if [ "${PHOREPOC_NATIVE:-0}" = 1 ]; then
   # the NGA image at the native size needs the S60 clients kept in the 360x640 mode (wsini LEGACY_APPMODE 1: the second mode) and drawn doubled by phecomp
   if [ "${PHOREPOC_NGA:-0}" = 1 ]; then export LEGACY_APPMODE="${LEGACY_APPMODE:-1}"; PHOREPOC_PHECOMP="${PHOREPOC_PHECOMP:-2}"; fi
@@ -17,8 +20,8 @@ if [ "${PHOREPOC_NATIVE:-0}" = 1 ]; then
   NGA="${PHOREPOC_NGA:-0}" phe image recipe native-wsini -b pc   # (NGA: the build container gets NGA, not PHOREPOC_NGA)
 fi
 phe image skin -b pc                   # the default skin package (the UI needs one)
-# PHOREPOC_NGA=1: the NGA window server (composition through OpenWF-C, on the CPU: Mesa's software renderer, no GPU) instead of the classic one,
-# the first step of the window compositor (core phecomp). Not set (the default): the image is unchanged.
+# PHOREPOC_NGA=1 (the default): the NGA window server (composition through OpenWF-C, on the CPU: Mesa's software renderer, no GPU),
+# with core's phecomp compositor; PHOREPOC_NGA=0: the classic one.
 # PHOREPOC_PHECOMP=1|2 (with NGA) adds core's phecomp render stage (1 = trace, 2 = compose).
 ROM_OPTS=(-O prune=1)       # (prune=1 drops what needs layers this board does not ship)
 if [ "${PHOREPOC_NGA:-0}" = 1 ]; then

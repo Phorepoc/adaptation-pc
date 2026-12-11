@@ -5,7 +5,7 @@
 # recipes/image-x64.sh -- the PC 64-bit image: the GRUB ISO with the x86-64 LP64 kernel and its ROM, as
 # recipes/release.sh makes the 32-bit one. Runs on Linux inside the toolchain container.
 #   0. with P64_RELEASE + P64_IMAGES: the 64-bit ROM file list from a released 32-bit image's file list (pdk
-#      tools/p64romfiles.sh; CLASSIC, non-NGA, as the 64-bit builds that ran the launcher and the apps) -> ROMFILES
+#      tools/p64romfiles.sh; NGA by default, as the 32-bit release it reads; NGA=0 = classic) -> ROMFILES
 #      (default <build>/rom/romfiles64.bin)
 #   1. adaptation-x64 recipes/kernel.sh: the kernel and the GRUB ISO carrying that file list -> <build>/x64
 #   2. the release file -> <build>/pc-x64/<ASSET>.iso (+ .sha256)
@@ -28,7 +28,7 @@ OUT="$PHOREPOC_BUILD/pc-x64"; mkdir -p "$OUT"
 if [ -n "${P64_RELEASE:-}" ] && [ -z "${ROMFILES:-}" ]; then
   echo "[0/2] ROM file list (from $(basename "$P64_RELEASE"))"
   export ROMFILES="$PHOREPOC_BUILD/rom/romfiles64.bin"; mkdir -p "$(dirname "$ROMFILES")"
-  P64_ARCH=x64 P64_BOARD=pc P64_NGA="${NGA:-0}" P64_PLUGINS="${P64_PLUGINS:-$(dirname "${P64_IMAGES:-.}")/plugins}" \
+  P64_ARCH=x64 P64_BOARD=pc P64_NGA="${NGA:-${PHOREPOC_NGA:-1}}" P64_PLUGINS="${P64_PLUGINS:-$(dirname "${P64_IMAGES:-.}")/plugins}" \
     P64_IMAGES="${P64_IMAGES:?P64_IMAGES = the x64 images}" \
     P64_CHECKOUTS="$PDK:$PHOREPOC_CORE:$HERE:$X64:$PHOREPOC_KERNEL_LP64" \
     bash "$PDK/tools/p64romfiles.sh" "$ROMFILES"
