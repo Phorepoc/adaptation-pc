@@ -1,6 +1,6 @@
 # repository commit -- what the pc release is built from (pdk tools/board_lock.sh)
-pdk da9a991a009297036d3aaadc9cbbc4a534ab662e
-core 3692460db5122b518d980c7780a4dd63aeab87a8
+pdk 35aa6fa5f5b24dc248347542f4f378ce56e72241
+core 5c42f2370bce81d6141f33f1f6ad9f8de37b2472
 adaptation-x32 cd1eb10ac1731620cf7ee040c85f72ed95c981d4
 pheusb 4396c94ea0c1e1fea1f5ea332e59e2239746a863
 mesa-symbian f3893b62a00b48205727441fdfc24fe7aeeb6320
