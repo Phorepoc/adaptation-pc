@@ -76,6 +76,8 @@ SUBST = [
 # TSY, which its own ROM did not even carry); an S60 device's modem bearers name the common TSY S60 code
 # loads by name, PhoneTsy (phonetsy.tsy -> the licensee TSY, X4.52)
 SUBST_ALL = [
+    # the name is shown wherever a program offers the access points (the mailbox settings of Messages): not the emulator board's name
+    ("Syborg Ethernet - Static IP", "Ethernet - Fixed IP address", 2),
     ("<TSYName>MM</TSYName>", "<TSYName>PhoneTsy</TSYName>", 15),
     ("<BearerAvailabilityCheckTSY>mm</BearerAvailabilityCheckTSY>",
      "<BearerAvailabilityCheckTSY>PhoneTsy</BearerAvailabilityCheckTSY>", 1),
