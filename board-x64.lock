@@ -1,6 +1,6 @@
 # board-x64.lock -- the commits the 64-bit PC image (board-x64.conf) builds from (the caller, adaptation-pc, builds at its own commit)
-pdk 47d9644dc7308734e3904663053ff88b20efe481
-core 9c2f302c03c3f8f34235e88e863b9d0597d633e9
+pdk 2a5fb20c97466e5d13c25b1a9e250309655d6d90
+core 227cb08574aa52f97b3733cebbb37aa854fb89e0
 adaptation-x64 dbac6b947ff65446ff0e49d1a4676860ce663cd2
 kernel-lp64 606c8e425e8ef16f0de8f394f0dc22b41d418e34
 mesa-symbian 7b6bc5ca1fdc261959a869974e85d4f93e344226
