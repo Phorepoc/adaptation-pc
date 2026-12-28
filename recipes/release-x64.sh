@@ -25,7 +25,7 @@ ASSET="$(conf ASSET)"; TAG="$(conf RELEASE32)"; SUM="$(conf RELEASE32_SHA256)"
 # files. A variant build (no version) uses the pinned RELEASE32.
 if [ -z "${P64_RELEASE:-}" ] && [ -n "${PHOREPOC_IMAGE_VERSION:-}" ]; then
   url="https://github.com/Phorepoc/adaptation-pc/releases/download/$PHOREPOC_IMAGE_VERSION"
-  sums="$(curl -fsSL "$url/SHA256SUMS")" || { echo "release-x64: no 32-bit release $PHOREPOC_IMAGE_VERSION (release.yml publishes it first)" >&2; exit 1; }
+  sums="$(curl -fsSL --retry 5 --retry-delay 5 "$url/SHA256SUMS")" || { echo "release-x64: no 32-bit release $PHOREPOC_IMAGE_VERSION (release.yml publishes it first)" >&2; exit 1; }
   TAG="$PHOREPOC_IMAGE_VERSION"; SUM="$(echo "$sums" | awk '$2 == "phorepoc-pc.iso" { print $1 }')"
   [ -n "$SUM" ] || { echo "release-x64: $TAG's SHA256SUMS lists no phorepoc-pc.iso" >&2; exit 1; }
 fi
@@ -34,7 +34,7 @@ if [ -z "${P64_RELEASE:-}" ]; then
   export P64_RELEASE="$PHOREPOC_BUILD/rom/release32-$TAG.iso"; mkdir -p "$(dirname "$P64_RELEASE")"
   if ! echo "$SUM  $P64_RELEASE" | sha256sum -c --status 2>/dev/null; then
     echo "release-x64: the 32-bit release $TAG"
-    curl -fsSL -o "$P64_RELEASE" "https://github.com/Phorepoc/adaptation-pc/releases/download/$TAG/phorepoc-pc.iso"
+    curl -fsSL --retry 5 --retry-delay 5 -o "$P64_RELEASE" "https://github.com/Phorepoc/adaptation-pc/releases/download/$TAG/phorepoc-pc.iso"
     echo "$SUM  $P64_RELEASE" | sha256sum -c --status || { echo "release-x64: $TAG's ISO does not match RELEASE32_SHA256" >&2; exit 1; }
   fi
 fi
