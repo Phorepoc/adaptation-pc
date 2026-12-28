@@ -1,5 +1,5 @@
 # OURS (Phorepoc x86, 2026-10-12): the x86 drive map for ESTART (format: baseport/syborg/estart.txt). Before this file the
-# x86 ROM had none and ESTART's built-in default mounted C: with ELOCAL (FAT16) -- FAT16 is out (user): C: is FAT32 through
+# x86 ROM had none and ESTART's built-in default mounted C: with ELOCAL (FAT16) -- FAT16 is out: C: is FAT32 through
 # the REAL efat32.fsy (sfat32), like the PinePhone's. Local drive 0 = the ATA disk's first partition (tools/phorepoc-x86/
 # ekern/xk_media.cpp); without a disk (DISK=0) it is the RAM drive, formatted at boot (FS_FORMAT_CORRUPT: unformatted media).
 C:  0  EFAT32  FAT   0       FS_FORMAT_CORRUPT,FS_NOT_RUGGED

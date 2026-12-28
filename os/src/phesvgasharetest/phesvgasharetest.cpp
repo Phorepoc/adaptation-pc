@@ -1,8 +1,8 @@
 // Copyright The Phorepoc Authors
 // SPDX-License-Identifier: EPL-2.0 OR GPL-2.0-or-later
 
-// phesvgasharetest.cpp -- self test of the SVGA channel's shared-surface table (xk_vmwsvga.cpp EVmwCtrlExportSurface / ImportSurface,
-// hildon-port.md 7.43): channel A exports one of its surface ids with a description, channel B imports it by token and gets the
+// phesvgasharetest.cpp -- self test of the SVGA channel's shared-surface table (xk_vmwsvga.cpp EVmwCtrlExportSurface / ImportSurface):
+// channel A exports one of its surface ids with a description, channel B imports it by token and gets the
 // same; B may not export A's ids; after A closes, the token no longer imports. Prints "[phesvgasharetest] PASS" or the first failure.
 #include <e32std.h>
 #include <e32debug.h>
