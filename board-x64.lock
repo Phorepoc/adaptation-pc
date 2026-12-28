@@ -1,11 +1,11 @@
 # board-x64.lock -- the commits the 64-bit PC image (board-x64.conf) builds from (the caller, adaptation-pc, builds at its own commit)
-pdk 89d08f61668069562817e1a3d7584beb450a0ae1
-core 4f5df1f1b5ea5402616a878b3fe7a29385c5dba8
-adaptation-x64 ea4bd4845f0e286631d88221d36abc0c2d4979f5
-kernel-lp64 2f9ae9299f0e533e9f70094801a1fb04d84af32d
-mesa-symbian 8ac2b88cec41a5104e6d9d697beacb8e83e58297
+pdk 623bbdfbd82ecd5cfd17a0d23149a8afb000a7f5
+core fa5e106a6269625a4327d67781bf4817cd2229ae
+adaptation-x64 4d2788f1e4e5b009ef8b0f0e3a74d0ef634168dc
+kernel-lp64 dd992759e31cdc76128a24ba8eccb717deb7c7bb
+mesa-symbian 1f9a3352741eabf7ee622d91825953898f92a223
 tls ce99a52e4c9222d3558e8e16bc64cb6016b84eaa
-adaptation-x32 c89a847dcf224ac09329896d68a177d6ceba8f36
+adaptation-x32 84a666168da8f6b30f29fb381f063dd3fbcc11b0
 pheusb 4396c94ea0c1e1fea1f5ea332e59e2239746a863
 webengine 038862098f5173f5b8ba64bd62faca4a3066632a
 s60-browser-shell d5b015508e30d36c36eebe1ccd5e27e93cfd2d88
