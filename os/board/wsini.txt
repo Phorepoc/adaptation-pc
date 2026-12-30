@@ -15,6 +15,32 @@
 # orientation" (core gsphorient: S60's preferred orientation) makes portrait the default. The display turns with the mode
 # (phescdv tells the kernel the draw device's orientation; xk_display.cpp turns the framebuffer), so the VM window is 640x360
 # in landscape and 360x640 in portrait, upright both ways.
+#
+# "NATIVE:" lines count only when the developer menu's "Display resolution" is Native (core wserv_board/inifile_board.cpp); they stand first
+# and win then. Modes 1 and 2 are every pixel of the display, for a shell that is made for it; modes 3 and 4 are the sizes that every layout
+# pack knows: LEGACY_APPMODE 3 (counted from 0) keeps programs in them, drawn enlarged.
+NATIVE: LEGACY_APPMODE 3
+NATIVE: SCR_WIDTH1 720
+NATIVE: SCR_HEIGHT1 1280
+NATIVE: SCR_ROTATION1 0
+NATIVE: S60_SCR_STYLE_NAME1 NATIVE
+NATIVE: SCR_WIDTH2 1280
+NATIVE: SCR_HEIGHT2 720
+NATIVE: SCR_ROTATION2 90
+NATIVE: S60_SCR_STYLE_NAME2 NATIVE
+NATIVE: SCR_WIDTH3 360
+NATIVE: SCR_HEIGHT3 640
+NATIVE: SCR_ROTATION3 0
+NATIVE: S60_SCR_STYLE_NAME3 QHDTOUCH
+NATIVE: SCR_WIDTH4 640
+NATIVE: SCR_HEIGHT4 360
+NATIVE: SCR_ROTATION4 90
+NATIVE: S60_SCR_SOFTKEY_LOCATION4 bottom
+NATIVE: S60_SCR_STYLE_NAME4 QHDTOUCH
+NATIVE: S60_HWSTATE_SCREENMODE0 4
+NATIVE: S60_HWSTATE_ALT_SCREENMODE0 3
+NATIVE: S60_HWSTATE_SCREENMODE1 4
+NATIVE: S60_HWSTATE_ALT_SCREENMODE1 3
 SCR_WIDTH1 360
 SCR_HEIGHT1 640
 SCR_ROTATION1 0
