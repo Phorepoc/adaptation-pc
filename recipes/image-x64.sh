@@ -37,6 +37,8 @@ fi
 echo "[1/2] kernel + ISO"
 # the board's 2010 camera driver source (the built-in ecamerasc.ldd / camerasc.pdd), as the 32-bit kernel view has it
 export X64_CAMERASC="${X64_CAMERASC:-$HERE/os/third_party/symbian2010-camerasc}"
+# USB keyboards, mice, gamepads and network adapters on an xHCI controller: the USB host stack of the pheusb repository
+export PHEUSB="${PHEUSB:-$HERE/../pheusb}" USB_HOST="${USB_HOST:-1}"
 bash "$X64/recipes/kernel.sh"
 
 echo "[2/2] release file"
