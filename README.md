@@ -31,7 +31,15 @@ without them VMware refuses to power on with "No PCIe slot available for usb_xhc
 
 The bootable `.iso` also runs on QEMU and on real hardware.
 
-> **Warning: do not start a release up to v0.28.0 on a real PC with a disk in it.** If the PC's first IDE or SATA disk has a classic (MBR) partition table and a FAT partition, for example a recovery partition, these images take that partition for their own drive C: and write their files into it. Other disks are not changed, but the system does not start with them. Use these images in a virtual machine, or disconnect the PC's disks first.
+**Disks.** Phorepoc keeps its drive C: on the first IDE or SATA disk, but only if that disk is meant for it:
+
+- a disk that is completely empty, as in a new virtual machine;
+- a disk with one FAT volume and nothing else;
+- a partition with the name `phorepoc-c` on a disk with a GUID partition table (GPT). It must be empty or FAT.
+
+Every other disk is left alone, for example one with Windows or Linux. Drive C: is then in memory and starts empty each time.
+
+> **Warning: do not start a release up to v0.28.0 on a real PC with a disk in it.** If the PC's first IDE or SATA disk has a classic (MBR) partition table and a FAT partition, for example a recovery partition, those images take that partition for their own drive C: and write their files into it. Other disks are not changed, but the system does not start with them.
 
 ## Building
 
