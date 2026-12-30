@@ -31,7 +31,7 @@ without them VMware refuses to power on with "No PCIe slot available for usb_xhc
 
 The bootable `.iso` also runs on QEMU and on real hardware.
 
-> **Warning: do not start a release up to v0.28.0 on a real PC with a disk in it.** These images take the PC's first IDE or SATA disk for their own drive C: and can format it, whatever is on it. Use them in a virtual machine, or disconnect the PC's disks first. Virtual machines are not affected: they have a disk of their own.
+> **Warning: do not start a release up to v0.28.0 on a real PC with a disk in it.** If the PC's first IDE or SATA disk has a classic (MBR) partition table and a FAT partition, for example a recovery partition, these images take that partition for their own drive C: and write their files into it. Other disks are not changed, but the system does not start with them. Use these images in a virtual machine, or disconnect the PC's disks first.
 
 ## Building
 
